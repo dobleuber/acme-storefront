@@ -1,0 +1,9 @@
+{
+  "command": ["node", "server.js"],
+  "load": [
+    { "path": "/api/invoices/{n}", "everyMs": 2000 },
+    { "path": "/api/prices?region=eu&sku=sku-{n}", "everyMs": 100 },
+    { "path": "/api/recommendations?user=u{n}&_={ts}", "everyMs": 40 },
+    { "path": "/health", "everyMs": 1000 }
+  ]
+}
