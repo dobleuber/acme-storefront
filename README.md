@@ -16,7 +16,8 @@ also sends its own customers' requests, for tools that don't send load.
 ## Set up (once)
 
 Node 22 or 24, access to `nodesource/skunk` on GitHub (the tools' `npx`
-branches live there), and for step 4 the `gh` CLI signed in.
+branches live there), for step 4 the `gh` CLI signed in, and for
+step 5 the N|Solid runtime and Claude Code.
 
 ```sh
 git clone https://github.com/dobleuber/acme-storefront
@@ -70,3 +71,61 @@ incidents, each fixed by a playbook and measured (`sync-to-async`,
 Before running it again, close the earlier pull requests and delete their
 `nsolid/fix-*` branches: while a branch and its open pull request exist, a
 rerun shows that pull request instead of opening a new one.
+
+## 5. Heap Whisperer with the N|Solid Console 7 (staging)
+
+The same three-snapshot analysis, driven from Claude Code: the
+`ns-advanced-memory-leak-hunter` skill takes the snapshots through the
+Console 7 MCP server, downloads them and runs Heap Whisperer on them.
+
+It needs the N|Solid runtime (`nsolid`, 6.3.9 or later) and Claude Code.
+
+1. **Connect the app.** In the staging Console
+   (https://skunk.staging.nodesource.io), open your tenant's **Connect
+   agents** page, choose **New token…**, and put it in a `.env` file here.
+   `.env` is in `.gitignore`; never commit the token.
+
+   ```sh
+   cat > .env <<'ENV'
+   NSOLID_SAAS=<the token from Connect agents>
+   NSOLID_APPNAME=acme-storefront
+   ENV
+   nsolid --env-file=.env server.js --traffic
+   ```
+
+   Start it about **5 minutes before the demo**: the leak grows about
+   1.5 MB a minute, enough to see and small enough that each snapshot takes
+   seconds. After half an hour or more, restart it: a heap of hundreds of MB
+   takes a minute or more per snapshot.
+
+2. **Add the Console's MCP server** to Claude Code. The first use opens the
+   browser to sign in.
+
+   ```sh
+   claude mcp add -s user --transport http nsolid-staging https://skunk-mcp.staging.nodesource.io/mcp
+   ```
+
+3. **Install the plugin from its hackathon branch.** If you installed it
+   from GitHub before, remove that marketplace first: they share a name.
+
+   ```sh
+   git clone -b claude/project-thread-qffccp https://github.com/nodesource/nsolid-plugin.git ~/nsolid-plugin-hack
+   claude plugin marketplace remove nodesource
+   claude plugin marketplace add ~/nsolid-plugin-hack
+   claude plugin install nsolid-plugin@nodesource
+   ```
+
+   To update it later: `git -C ~/nsolid-plugin-hack pull && claude plugin marketplace update nodesource`.
+
+4. **Ask for it.** Restart Claude Code in this folder and type:
+
+   > Usa ns-advanced-memory-leak-hunter en app=acme-storefront. Toma tres heap snapshots con 30 segundos entre uno y otro y analízalos con heap-whisperer.
+
+   It asks once before taking the snapshots (each pauses the process) and
+   downloading them. Approve `download_asset` when asked: without the files
+   there is nothing to analyze. The snapshots land in `.nsolid/assets/`,
+   which is in `.gitignore`.
+
+Expect: the `responses` Map in `lib/response-cache.js:3`, filled by
+`routes/recommendations.js`, which keys the cache on `req.originalUrl`, so
+the `_=<timestamp>` the front end adds makes every key new.
