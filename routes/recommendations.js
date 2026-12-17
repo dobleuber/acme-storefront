@@ -20,7 +20,7 @@ function buildPicks(user) {
   };
   return {
     user,
-    picks: Array.from({ length: 400 }, () => {
+    picks: Array.from({ length: 40 }, () => {
       const id = next() % 16_000;
       return { sku: `sku-${id}`, score: (next() % 1000) / 1000, reason: `Because you viewed sku-${(id * 7) % 16_000}` };
     }),
