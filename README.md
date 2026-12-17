@@ -109,7 +109,7 @@ It needs the N|Solid runtime (`nsolid`, 6.3.9 or later) and Claude Code.
    from GitHub before, remove that marketplace first: they share a name.
 
    ```sh
-   git clone -b claude/project-thread-qffccp https://github.com/nodesource/nsolid-plugin.git ~/nsolid-plugin-hack
+   git clone -b hackathon/heap-whisperer https://github.com/nodesource/nsolid-plugin.git ~/nsolid-plugin-hack
    claude plugin marketplace remove nodesource
    claude plugin marketplace add ~/nsolid-plugin-hack
    claude plugin install nsolid-plugin@nodesource
